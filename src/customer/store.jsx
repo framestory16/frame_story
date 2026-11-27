@@ -59,4 +59,4 @@ export function useQuery(fn, deps) {
 }
 
 export const PRODUCT_FIELDS =
-  'id, title, description, price, compare_price, sizes, images, allow_photo_upload, max_photos, is_featured, category_id, categories(name, slug)'
+  'id, title, description, price, compare_price, sizes, images, allow_photo_upload, max_photos, show_stock, stock, is_featured, category_id, categories(name, slug)'

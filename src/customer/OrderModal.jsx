@@ -34,6 +34,12 @@ export default function OrderModal({ open, onClose, product, size }) {
   const unitPrice = size ? size.price : product.price
   const hasPrice = unitPrice !== null && unitPrice !== undefined && unitPrice !== ''
   const submitting = !!status
+  // Can't order more than what's left when the shop shows stock.
+  const maxQty = product.show_stock ? Math.max(1, Math.min(50, Number(product.stock) || 0)) : 50
+
+  useEffect(() => {
+    setQty((q) => Math.min(q, maxQty))
+  }, [maxQty])
 
   useEffect(() => {
     if (!open) return
@@ -147,7 +153,12 @@ export default function OrderModal({ open, onClose, product, size }) {
                   <IconMinus size={16} />
                 </button>
                 <span aria-live="polite">{qty}</span>
-                <button type="button" onClick={() => setQty((q) => Math.min(50, q + 1))} aria-label="Increase quantity">
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
+                  disabled={qty >= maxQty}
+                  aria-label="Increase quantity"
+                >
                   <IconPlus size={16} />
                 </button>
               </div>

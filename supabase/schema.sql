@@ -84,6 +84,8 @@ create table public.products (
   images text[] not null default '{}', -- public URLs from the "site" bucket
   allow_photo_upload boolean not null default true,
   max_photos int not null default 5 check (max_photos between 0 and 20),
+  show_stock boolean not null default false, -- show "N left" to customers and count stock down on orders
+  stock int check (stock >= 0),
   is_active boolean not null default true,
   is_featured boolean not null default false,
   sort_order int not null default 0,
@@ -145,7 +147,8 @@ declare
   v_paths text[] := coalesce(p_photo_paths, '{}');
   v_no bigint;
 begin
-  select * into v_product from public.products where id = p_product_id and is_active;
+  -- "for update" locks the row so two customers can't buy the last piece at once
+  select * into v_product from public.products where id = p_product_id and is_active for update;
   if not found then
     raise exception 'This product is not available right now.';
   end if;
@@ -161,6 +164,14 @@ begin
   end if;
   if coalesce(p_quantity, 0) not between 1 and 50 then
     raise exception 'Quantity must be between 1 and 50.';
+  end if;
+  if v_product.show_stock then
+    if coalesce(v_product.stock, 0) = 0 then
+      raise exception 'Sorry, this item is sold out.';
+    end if;
+    if p_quantity > v_product.stock then
+      raise exception 'Only % left in stock.', v_product.stock;
+    end if;
   end if;
   if cardinality(v_paths) > v_product.max_photos then
     raise exception 'You can upload up to % photos for this product.', v_product.max_photos;
@@ -190,6 +201,10 @@ begin
     nullif(left(trim(p_notes), 1000), ''), v_paths
   )
   returning order_no into v_no;
+
+  if v_product.show_stock then
+    update public.products set stock = stock - p_quantity where id = v_product.id;
+  end if;
 
   return 'FS-' || v_no;
 end;

@@ -18,7 +18,7 @@ export default function Products() {
     Promise.all([
       supabase
         .from('products')
-        .select('id, title, price, sizes, images, is_active, is_featured, category_id, sort_order, categories(name)')
+        .select('id, title, price, sizes, images, is_active, is_featured, show_stock, stock, category_id, sort_order, categories(name)')
         .order('sort_order')
         .order('created_at', { ascending: false }),
       supabase.from('categories').select('id, name').order('sort_order').order('name'),
@@ -98,6 +98,11 @@ export default function Products() {
                 <div className="prod-admin-badges">
                   {!p.is_active && <span className="badge badge-muted">Hidden</span>}
                   {p.is_featured && <span className="badge">Bestseller</span>}
+                  {p.show_stock && (
+                    <span className={`badge ${p.stock > 0 ? 'badge-stock' : 'badge-soldout'}`}>
+                      {p.stock > 0 ? `${p.stock} left` : 'Sold out'}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="prod-admin-body">

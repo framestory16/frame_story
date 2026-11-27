@@ -17,6 +17,8 @@ const EMPTY = {
   images: [],
   allow_photo_upload: true,
   max_photos: 5,
+  show_stock: false,
+  stock: '',
   is_active: true,
   is_featured: false,
   sort_order: 0,
@@ -61,6 +63,7 @@ export default function ProductEdit() {
           ...data,
           price: data.price ?? '',
           compare_price: data.compare_price ?? '',
+          stock: data.stock ?? '',
           category_id: data.category_id || '',
           description: data.description || '',
           sizes: (data.sizes || []).map((s) => ({ label: s.label, price: s.price ?? '' })),
@@ -87,6 +90,9 @@ export default function ProductEdit() {
       .filter((s) => s.label.trim())
       .map((s) => ({ label: s.label.trim(), price: toNum(s.price) }))
     if (new Set(sizes.map((s) => s.label)).size !== sizes.length) return toast('Two sizes have the same name', 'error')
+    const stock = toNum(form.stock)
+    if (form.show_stock && (stock === null || !Number.isInteger(stock) || stock < 0))
+      return toast('Please enter the quantity in stock (0 or more)', 'error')
 
     setBusy(true)
     const payload = {
@@ -99,6 +105,8 @@ export default function ProductEdit() {
       images: form.images,
       allow_photo_upload: form.allow_photo_upload,
       max_photos: Math.min(20, Math.max(0, Number(form.max_photos) || 0)),
+      show_stock: form.show_stock,
+      stock: stock === null ? null : Math.max(0, Math.floor(stock)),
       is_active: form.is_active,
       is_featured: form.is_featured,
       sort_order: Number(form.sort_order) || 0,
@@ -233,6 +241,28 @@ export default function ProductEdit() {
                 max="20"
                 value={form.max_photos}
                 onChange={(e) => set('max_photos', e.target.value)}
+              />
+            </Field>
+          )}
+
+          <h3>Stock</h3>
+          <Toggle
+            checked={form.show_stock}
+            onChange={(v) => set('show_stock', v)}
+            label="Show quantity left to customers"
+          />
+          {form.show_stock && (
+            <Field
+              label="Quantity in stock"
+              hint="Shown as “Only 3 left” on the shop. Goes down automatically with each order; at 0 it shows Sold out."
+            >
+              <input
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={form.stock}
+                onChange={(e) => set('stock', e.target.value)}
               />
             </Field>
           )}

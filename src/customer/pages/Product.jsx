@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '@shared/supabase.js'
-import { formatPrice, priceLabel, asset } from '@shared/utils.js'
+import { formatPrice, priceLabel, asset, stockInfo } from '@shared/utils.js'
 import { Spinner } from '@shared/ui.jsx'
 import { IconUpload, IconHeart, IconPhone, IconArrowRight } from '@shared/icons.jsx'
 import { useQuery, PRODUCT_FIELDS } from '../store.jsx'
-import { EmptyState, ProductGrid, SectionTitle } from '../components.jsx'
+import { EmptyState, ProductGrid, SectionTitle, StockNote } from '../components.jsx'
 import OrderModal from '../OrderModal.jsx'
 
 export default function Product() {
@@ -61,9 +61,12 @@ export default function Product() {
   const price = hasSizes ? (selected ? selected.price : null) : product.price
   const hasPrice = price !== null && price !== undefined && price !== ''
   const showCompare = !hasSizes && product.compare_price && product.price && product.compare_price > product.price
-  const canOrder = !hasSizes || !!selected
+  const stock = stockInfo(product)
+  const soldOut = !!stock?.soldOut
+  const canOrder = !soldOut && (!hasSizes || !!selected)
 
   function startOrder() {
+    if (soldOut) return
     if (canOrder) setOrdering(true)
     else document.getElementById('sizes')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
@@ -116,6 +119,13 @@ export default function Product() {
                 )}
               </div>
 
+              {stock && (
+                <StockNote
+                  stock={{ ...stock, label: stock.soldOut ? 'Sold out' : `${stock.label}${stock.low ? ' in stock' : ''}` }}
+                  className="pdp-stock"
+                />
+              )}
+
               {hasSizes && (
                 <div className="pdp-sizes" id="sizes">
                   <span className="field-label">
@@ -138,8 +148,14 @@ export default function Product() {
                 </div>
               )}
 
-              <button className="btn btn-primary btn-block btn-lg pdp-cta" onClick={startOrder}>
-                {canOrder ? 'Order now' : 'Choose a size to order'} <IconArrowRight size={18} />
+              <button className="btn btn-primary btn-block btn-lg pdp-cta" onClick={startOrder} disabled={soldOut}>
+                {soldOut ? (
+                  'Sold out'
+                ) : (
+                  <>
+                    {canOrder ? 'Order now' : 'Choose a size to order'} <IconArrowRight size={18} />
+                  </>
+                )}
               </button>
 
               <div className="pdp-perks">
@@ -195,10 +211,13 @@ export default function Product() {
       <div className="sticky-order">
         <div>
           <span className="sticky-title">{product.title}</span>
-          <strong>{hasPrice ? formatPrice(price) : priceLabel(product)}</strong>
+          <strong>
+            {hasPrice ? formatPrice(price) : priceLabel(product)}
+            {stock && <StockNote stock={stock} className="sticky-stock" />}
+          </strong>
         </div>
-        <button className="btn btn-primary" onClick={startOrder}>
-          {canOrder ? 'Order now' : 'Choose size'}
+        <button className="btn btn-primary" onClick={startOrder} disabled={soldOut}>
+          {soldOut ? 'Sold out' : canOrder ? 'Order now' : 'Choose size'}
         </button>
       </div>
 

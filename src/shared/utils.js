@@ -129,3 +129,13 @@ export function errorMessage(err) {
 export function asset(name) {
   return import.meta.env.BASE_URL + name
 }
+
+// Stock shown to customers. Only applies when the admin turned on "Show quantity left".
+// Returns null when stock isn't shown for this product.
+export function stockInfo(product) {
+  if (!product?.show_stock) return null
+  const left = Math.max(0, Number(product.stock) || 0)
+  if (left === 0) return { left, soldOut: true, low: true, label: 'Sold out' }
+  const low = left <= 5
+  return { left, soldOut: false, low, label: low ? `Only ${left} left` : `${left} in stock` }
+}

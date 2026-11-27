@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useShop } from './store.jsx'
-import { priceLabel, formatPrice, instagramUrl, asset } from '@shared/utils.js'
+import { priceLabel, formatPrice, instagramUrl, asset, stockInfo } from '@shared/utils.js'
 import { IconInstagram, IconMenu, IconX, IconPhone, IconPin, IconArrowRight } from '@shared/icons.jsx'
 
 // Fades/slides children in when they scroll into view.
@@ -250,8 +250,9 @@ export function ProductCard({ product }) {
   const [img, hoverImg] = product.images || []
   const showCompare =
     product.compare_price && !product.sizes?.length && product.price && product.compare_price > product.price
+  const stock = stockInfo(product)
   return (
-    <Link to={`/p/${product.id}`} className="product-card">
+    <Link to={`/p/${product.id}`} className={`product-card ${stock?.soldOut ? 'is-soldout' : ''}`}>
       <div className="product-mat">
         <div className="product-media">
           {img ? (
@@ -269,7 +270,11 @@ export function ProductCard({ product }) {
           </span>
         </div>
         {product.is_featured && <span className="product-badge">Bestseller</span>}
-        {showCompare && <span className="product-badge sale">Offer</span>}
+        {stock?.soldOut ? (
+          <span className="product-badge sale soldout">Sold out</span>
+        ) : (
+          showCompare && <span className="product-badge sale">Offer</span>
+        )}
       </div>
       <div className="product-info">
         {product.categories?.name && <span className="product-cat">{product.categories.name}</span>}
@@ -278,8 +283,20 @@ export function ProductCard({ product }) {
           <span>{priceLabel(product)}</span>
           {showCompare && <s>{formatPrice(product.compare_price)}</s>}
         </div>
+        {stock && <StockNote stock={stock} />}
       </div>
     </Link>
+  )
+}
+
+// "Only 3 left" / "12 in stock" / "Sold out" with a coloured dot.
+export function StockNote({ stock, className = '' }) {
+  const tone = stock.soldOut ? 'out' : stock.low ? 'low' : 'ok'
+  return (
+    <span className={`stock-note stock-${tone} ${className}`}>
+      <span className="stock-dot" aria-hidden="true" />
+      {stock.label}
+    </span>
   )
 }
 

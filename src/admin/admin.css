@@ -743,3 +743,13 @@ body {
 .toast-error {
   background: var(--danger);
 }
+
+/* Stock badges on the products list */
+.badge-stock {
+  background: var(--sage-soft);
+  color: var(--success);
+}
+.badge-soldout {
+  background: #fbe4e2;
+  color: var(--danger);
+}

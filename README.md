@@ -30,6 +30,11 @@ The Project URL and publishable key are in [`src/shared/supabase.js`](src/shared
 They are public by design; the database security rules protect the data.
 **Never** put the `service_role` / secret key or database password in this repo.
 
+### Upgrading an existing database
+If the database was created before the **“Quantity left”** feature, run
+[`supabase/migration-stock.sql`](supabase/migration-stock.sql) once in the SQL Editor.
+(New setups don't need it — `schema.sql` already includes it.)
+
 ### Add another admin later
 Create the user in **Authentication → Users**, then run in SQL Editor:
 ```sql
